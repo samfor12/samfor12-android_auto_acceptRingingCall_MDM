@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+build/
+/local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 构建产物
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# 签名/密钥（切勿提交）
+*.jks
+*.keystore
+keystore.properties

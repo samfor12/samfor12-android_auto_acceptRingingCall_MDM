@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 接听来电（核心权限，设备所有者/root 可程序化授予，或 adb pm grant） -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <!-- 监听来电状态（PhoneStateListener 需要） -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- 读取来电号码（可选，仅用于日志显示来电号码） -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- 前台服务 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14 (API 34) 前台服务类型 dataSync 所需 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- 开机自启 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 申请加入电池优化白名单（normal 权限，声明即授予，用于弹出系统白名单界面） -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 接听瞬间短暂唤醒 CPU -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 13 (API 33) 通知权限 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AutoCallAnswer">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 前台服务：持有 PhoneStateListener 监听来电并自动接听。
+             foregroundServiceType 使用 dataSync 而非 phoneCall，
+             因为 phoneCall 类型要求应用是默认拨号器或持有 MANAGE_OWN_CALLS。 -->
+        <service
+            android:name=".CallAnswerService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
+        <!-- 开机广播接收器，用于自动拉起前台服务 -->
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+</manifest>

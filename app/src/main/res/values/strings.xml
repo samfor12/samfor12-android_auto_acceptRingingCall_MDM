@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">自动接听</string>
+    <string name="title">来电自动接听</string>
+    <string name="label_enable">启用自动接听</string>
+    <string name="label_delay">来电后延迟接听（秒）</string>
+    <string name="hint_delay">例如：3</string>
+    <string name="btn_save">保存设置</string>
+    <string name="btn_permission">申请权限</string>
+    <string name="btn_battery">设置电池优化白名单</string>
+    <string name="channel_name">自动接听服务</string>
+    <string name="notification_title">自动接听运行中</string>
+    <string name="notification_text">正在监听来电并自动接听</string>
+    <string name="notification_stop">停止</string>
+</resources>
