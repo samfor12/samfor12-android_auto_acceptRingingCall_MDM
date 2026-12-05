@@ -35,6 +35,8 @@ class CallAnswerService : Service() {
         private const val CHANNEL_ID = "auto_answer"
         private const val NOTIFICATION_ID = 1
         const val ACTION_STOP = "com.example.autocallanswer.action.STOP"
+        // WakeLock 兜底超时：覆盖最大延迟 120s + 余量，防止泄漏
+        private const val MAX_WAKE_LOCK_TIMEOUT_MS = 180_000L
 
         fun start(context: Context) {
             val i = Intent(context, CallAnswerService::class.java)
@@ -112,13 +114,16 @@ class CallAnswerService : Service() {
             TelephonyManager.CALL_STATE_RINGING -> {
                 val delay = settings.getDelaySeconds().coerceAtLeast(0)
                 Log.i(TAG, "检测到来电($phoneNumber)，将在 ${delay}s 后自动接听")
+                // 锁屏后 CPU 会深度休眠导致定时器不按时触发，这里持有 WakeLock 保持 CPU 唤醒
+                acquireWakeLock()
                 handler.removeCallbacks(answerRunnable)
                 handler.postDelayed(answerRunnable, delay * 1000L)
             }
             TelephonyManager.CALL_STATE_OFFHOOK,
             TelephonyManager.CALL_STATE_IDLE -> {
-                // 已接通或挂断，取消未执行的接听任务
+                // 已接通或挂断，取消未执行的接听任务并释放 WakeLock
                 handler.removeCallbacks(answerRunnable)
+                releaseWakeLock()
             }
         }
     }
@@ -126,10 +131,10 @@ class CallAnswerService : Service() {
     private fun answerCall() {
         if (!hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)) {
             Log.w(TAG, "缺少 ANSWER_PHONE_CALLS 权限，无法接听")
+            releaseWakeLock()
             return
         }
         try {
-            acquireWakeLock(3000)
             telecomManager.acceptRingingCall()
             Log.i(TAG, "已调用 acceptRingingCall() 接听电话")
         } catch (e: SecurityException) {
@@ -142,11 +147,12 @@ class CallAnswerService : Service() {
     private fun hasPermission(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun acquireWakeLock(timeoutMs: Long) {
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$TAG:answer").apply {
             setReferenceCounted(false)
-            acquire(timeoutMs)
+            acquire(MAX_WAKE_LOCK_TIMEOUT_MS)
         }
     }
 
